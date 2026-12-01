@@ -71,7 +71,7 @@ VALUES
 (103, 11, 1, 'ancla', 10, NULL, NULL, NULL, 'nunca', NULL, 4, '6-8', 8.5, 120, 'Press banca plano: ejercicio ancla de progresión'),
 (104, 11, 2, 'variable', 14, 'hombro', 'empuje_vertical', 'fuerza', 'semanal', NULL, 3, '8-10', 8.0, 90, 'Empuje vertical con glúteos y abdomen activos'),
 (105, 12, 1, 'variable', 11, 'pecho', NULL, 'fuerza', 'semanal', 2, 3, '10-12', 8.0, 30, 'Accesorio de pectoral en superserie con tríceps'),
-(106, 12, 2, 'variable', 17, 'triceps', 'extension_codo', 'fuerza', 'semanal', 2, 3, '12-15', 8.5, 75, 'Extensión de codo controlada sin balanceo'),
+(106, 12, 2, 'variable', 17, 'triceps', NULL, 'fuerza', 'semanal', 2, 3, '12-15', 8.5, 75, 'Extensión de codo controlada sin balanceo'),
 (107, 12, 3, 'variable', 15, 'hombro', NULL, 'fuerza', 'semanal', NULL, 3, '12-15', 8.5, 60, 'Trabajo de deltoides lateral sin encoger trapecio'),
 
 -- --- 2. PIERNA ACL ---

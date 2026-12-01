@@ -108,6 +108,13 @@ export function generarSemana({ lunes, dias, hayCarrera, segundoSuperior, sobree
   })
 }
 
+export function crearSesionDia(payload) {
+  return request('/api/semana', {
+    method: 'POST',
+    body: { action: 'crear_sesion_dia', ...payload },
+  })
+}
+
 export function moverSesion({ sesionId, nuevaFecha }) {
   return request('/api/semana', {
     method: 'POST',
@@ -198,6 +205,20 @@ export function registrarHinchazonPendiente({ entrenoId, hinchazon }) {
   return request('/api/sesion', {
     method: 'POST',
     body: { action: 'hinchazon_pendiente', entrenoId, hinchazon },
+  })
+}
+
+export function obtenerDetalleEntreno(entrenoId) {
+  return request('/api/sesion', {
+    method: 'POST',
+    body: { action: 'detalle_entreno', entrenoId },
+  })
+}
+
+export function editarEntreno(payload) {
+  return request('/api/sesion', {
+    method: 'POST',
+    body: { action: 'editar_entreno', ...payload },
   })
 }
 

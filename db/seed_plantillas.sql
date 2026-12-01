@@ -49,6 +49,7 @@ INSERT INTO plantilla_bloques (id, plantilla_id, orden, nombre, tipo) VALUES
 (52, 5, 3, 'Pliometría horizontal y potencia corporal', 'fuerza'),
 (53, 5, 4, 'Blindaje medial y core (sin material)', 'accesorios'),
 -- 6. Carrera Continua
+(59, 6, 0, 'Calentamiento y movilidad previa (5 min)', 'preparacion'),
 (60, 6, 1, 'Rodaje continuo en Zona 2', 'carrera'),
 (61, 6, 2, 'Recordatorio de sóleo y core (10 min)', 'accesorios'),
 -- 7. Pierna B - Cadera, Isometricos y Core
@@ -86,9 +87,11 @@ VALUES
 (210, 23, 4, 'ancla', 66, NULL, NULL, NULL, 'nunca', NULL, 3, '10-12', 8.0, 60, 'Fuerza de gemelo y Aquiles en déficit'),
 
 -- --- 3. CARRERA PISTA ---
+(300, 30, 0, 'variable', 201, 'movilidad', NULL, 'movilidad', 'semanal', NULL, 2, '10+10 reps', NULL, 20, 'Movilidad dinámica de cadera y tobillo antes de técnica de carrera'),
 (301, 30, 1, 'ancla', 55, NULL, NULL, NULL, 'nunca', 1, 3, '40 metros', NULL, 45, 'Skipping y zarpazo reactivo en recta · 45s de descanso caminando'),
 (302, 30, 2, 'variable', 101, 'carrera', 'tecnica_carrera', 'carrera', 'semanal', 1, 2, '30 metros', NULL, 45, 'Drill coordinativo de tobillo y postura alta · 45s de descanso caminando'),
-(303, 31, 1, 'variable', 51, 'carrera', NULL, 'carrera', 'semanal', NULL, 5, '1000m @ Z4-Z5', 8.5, 120, 'Series de 1000m en Z5 con 2 min de recuperación al trote suave o caminando entre repeticiones'),
+(305, 30, 3, 'ancla', 105, NULL, NULL, NULL, 'nunca', NULL, 4, '80 metros', NULL, 45, '4 rectas progresivas suaves al 80-85% para activar antes de las series'),
+(303, 31, 1, 'variable', 51, 'carrera', NULL, NULL, 'semanal', NULL, 5, '1000m @ Z4-Z5', 8.5, 120, 'Series de 1000m en Z5 con 2 min de recuperación al trote suave o caminando entre repeticiones'),
 (304, 32, 1, 'ancla', 50, NULL, NULL, NULL, 'nunca', NULL, 1, '10-12 min Z1', 5.0, 0, 'Trote suave regenerativo para soltar piernas'),
 
 -- --- 4. TORSO B ---
@@ -98,20 +101,22 @@ VALUES
 (404, 41, 2, 'ancla', 21, NULL, NULL, NULL, 'nunca', NULL, 4, '8-10', 8.0, 90, 'Remo con barra 45° manteniendo bisagra firme'),
 (405, 42, 1, 'variable', 23, 'espalda', 'traccion_horizontal', 'fuerza', 'semanal', 2, 3, '10+10', 8.0, 30, 'Tracción horizontal controlada'),
 (406, 42, 2, 'variable', 25, 'biceps', NULL, 'fuerza', 'semanal', 2, 3, '10-12', 8.5, 60, 'Flexión de codo con excéntrica de 3 segundos'),
-(407, 42, 3, 'variable', 92, 'core', NULL, NULL, 'semanal', NULL, 3, '30m por lado', 8.0, 60, 'Estabilidad lateral del tronco (Suitcase Carry / Core)'),
+(407, 42, 3, 'variable', 92, 'core', NULL, 'tiempo', 'semanal', NULL, 3, '30 seg/lado', 8.0, 60, 'Estabilidad lateral del tronco (Suitcase Carry / Core)'),
 
 -- --- 5. SESION ACC/DEC, PLIOMETRIA Y COD (EXTERIOR SIN PESAS) ---
 (501, 50, 1, 'ancla', 125, 'movilidad', NULL, 'movilidad', 'nunca', 1, 2, '10m ida + 10m vuelta', NULL, 30, 'Walking leg cradles dinámicos en desplazamiento · sin material'),
 (502, 51, 1, 'ancla', 43, NULL, NULL, NULL, 'nunca', NULL, 4, '4+4 pasadas', 7.5, 75, 'Cambios de dirección a 45° y frenado controlado en exterior'),
-(503, 51, 2, 'variable', 128, 'agilidad', NULL, 'tiempo', 'semanal', NULL, 4, 'Ida y vuelta (15s)', 8.0, 75, 'Aceleración y deceleración reactiva en parque o pista'),
-(504, 52, 1, 'variable', 132, 'pliometria', NULL, 'fuerza', 'semanal', NULL, 3, '4-5 saltos', 8.0, 90, 'Salto horizontal / recepción unipodal amortiguando en silencio (sin pesas)'),
-(505, 52, 2, 'ancla', 60, 'isquios', NULL, 'fuerza', 'nunca', NULL, 3, '10+10 reps', 8.0, 75, 'Puente de glúteo e isquios unilateral en suelo o banco (0 material)'),
+(503, 51, 2, 'variable', 128, 'agilidad', NULL, 'fuerza', 'semanal', NULL, 4, '4+4 pasadas', 8.0, 75, 'Aceleración y deceleración reactiva en parque o pista'),
+(504, 52, 1, 'variable', 108, 'pliometria', NULL, 'fuerza', 'semanal', NULL, 3, '4-5 saltos', 8.0, 90, 'Salto horizontal / recepción unipodal amortiguando en silencio (sin pesas)'),
+(505, 52, 2, 'ancla', 36, 'gluteo', NULL, 'fuerza', 'nunca', NULL, 3, '10+10 reps', 8.0, 75, 'Puente de glúteo unilateral en suelo (0 material)'),
 (506, 53, 1, 'ancla', 75, NULL, NULL, NULL, 'nunca', 2, 3, '25 seg/lado', 8.0, 45, 'Plancha Copenhague en banco de parque o suelo para aductores'),
-(507, 53, 2, 'variable', 83, 'core', NULL, NULL, 'semanal', 2, 3, '8+8', 7.5, 45, 'Control lumbopélvico antiextensión sin material'),
+(507, 53, 2, 'variable', 83, 'core', NULL, 'fuerza', 'semanal', 2, 3, '8+8', 7.5, 45, 'Control lumbopélvico antiextensión sin material'),
 
 -- --- 6. CARRERA CONTINUA + CORE/SOLEO ---
+(600, 59, 1, 'variable', 201, 'movilidad', NULL, 'movilidad', 'semanal', NULL, 2, '10+10 reps', NULL, 20, 'Movilidad dinámica de cadera antes de empezar a rodar'),
+(604, 59, 2, 'variable', 203, 'movilidad', NULL, 'movilidad', 'semanal', NULL, 2, '20 metros', NULL, 20, 'Activación de tobillo y gemelo antes de la carrera continua'),
 (601, 60, 1, 'ancla', 50, NULL, NULL, NULL, 'nunca', NULL, 1, '8k - 14k Z2', 6.5, 0, 'Rodaje aeróbico cómodo vigilando sensaciones de rodilla'),
-(602, 61, 1, 'variable', 89, 'gemelo', NULL, 'isometrico', 'semanal', 1, 3, '35 seg/lado', 7.5, 30, 'Sóleo isométrico post-rodaje para proteger Aquiles y tibia'),
+(602, 61, 1, 'variable', 200, 'gemelo', NULL, 'isometrico', 'semanal', 1, 3, '35 seg/lado', 7.5, 30, 'Sóleo isométrico en pared/escalón post-rodaje (sin pesas)'),
 (603, 61, 2, 'variable', 85, 'core', NULL, 'isometrico', 'semanal', 1, 3, '30 seg/lado', 7.5, 45, 'Plancha lateral + glúteo medio para evitar caída pélvica en carrera'),
 
 -- --- 7. PIERNA B - CADERA, ISOMETRICOS Y CORE ---
@@ -119,9 +124,9 @@ VALUES
 (702, 70, 2, 'ancla', 4, NULL, NULL, NULL, 'nunca', 1, 2, '12+12 pasos', NULL, 45, 'Monster Walk lateral activando glúteo medio'),
 (703, 71, 1, 'ancla', 76, NULL, NULL, NULL, 'nunca', NULL, 4, '8-10', 8.5, 105, 'Hip Thrust con barra: fuerza máxima de extensión de cadera'),
 (704, 71, 2, 'variable', 69, 'isquios', NULL, 'fuerza', 'semanal', NULL, 3, '8+8', 8.0, 90, 'Bisagra unilateral / Curl Nórdico asistido'),
-(705, 71, 3, 'variable', 93, 'cuerpo_completo', NULL, 'tiempo', 'semanal', NULL, 3, '35 metros', 8.0, 75, 'Transporte pesado o trineo sin impacto excéntrico'),
+(705, 71, 3, 'variable', 93, 'cuerpo_completo', NULL, 'tiempo', 'semanal', NULL, 3, '35-40 seg', 8.0, 75, 'Transporte pesado o trineo sin impacto excéntrico'),
 (706, 72, 1, 'variable', 80, 'cuadriceps', NULL, 'isometrico', 'semanal', 2, 3, '35-40 seg', 8.0, 45, 'Isométrico analgésico de cuádriceps (Spanish Squat / Split ISO)'),
-(707, 72, 2, 'variable', 63, 'core', NULL, 'isometrico', 'semanal', 2, 3, '30 seg/lado', 8.0, 60, 'Core antirrotación bajo carga')
+(707, 72, 2, 'variable', 85, 'core', NULL, 'isometrico', 'semanal', 2, 3, '30 seg/lado', 8.0, 60, 'Plancha lateral + abducción isométrica para core y glúteo medio')
 ON CONFLICT(id) DO UPDATE SET
   bloque_id = excluded.bloque_id,
   orden = excluded.orden,

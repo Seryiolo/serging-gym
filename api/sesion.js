@@ -232,19 +232,21 @@ export default withErrorHandling(async function sesionHandler(req, res) {
 
   if (action === 'completar') {
     let validSesionPlanId = null
+    let esSesionSuperior = false
     if (body.sesionPlanId !== null && body.sesionPlanId !== undefined && body.sesionPlanId !== '') {
       const pid = Number(body.sesionPlanId)
       if (!Number.isInteger(pid) || pid <= 0) {
         return sendJson(res, 400, { error: 'ID de sesión planificada no válido.' })
       }
       const planRow = await queryOne(
-        'SELECT id FROM sesiones_plan WHERE id = ? AND user_id = ? LIMIT 1',
+        'SELECT id, tipo FROM sesiones_plan WHERE id = ? AND user_id = ? LIMIT 1',
         [pid, user.id],
       )
       if (!planRow) {
         return sendJson(res, 404, { error: 'La sesión planificada indicada no existe.' })
       }
       validSesionPlanId = pid
+      esSesionSuperior = planRow.tipo === 'superior'
     }
 
     const ahora = new Date()
@@ -260,9 +262,10 @@ export default withErrorHandling(async function sesionHandler(req, res) {
           ? ahoraMadridISO(new Date(ahora.getTime() - duracionSeg * 1000))
           : `${hoyMadrid(ahora)} 09:00:00`
 
-    const molestiaDurante = clampMolestia(body.molestiaDurante)
-    const molestiaDespues = clampMolestia(body.molestiaDespues)
-    const hinchazon = normalizeHinchazon(body.hinchazonDiaSiguiente)
+    // El tren superior no carga la rodilla: no registra molestia ni cuenta para la progresión de fase
+    const molestiaDurante = esSesionSuperior ? null : clampMolestia(body.molestiaDurante)
+    const molestiaDespues = esSesionSuperior ? null : clampMolestia(body.molestiaDespues)
+    const hinchazon = esSesionSuperior ? null : normalizeHinchazon(body.hinchazonDiaSiguiente)
     const nota = typeof body.nota === 'string' && body.nota.trim() ? body.nota.trim().slice(0, 2000) : null
 
     const rawSeries = Array.isArray(body.series) ? body.series.slice(0, 400) : []
@@ -729,6 +732,138 @@ export default withErrorHandling(async function sesionHandler(req, res) {
     )
 
     return sendJson(res, 200, { ok: true })
+  }
+
+  if (action === 'detalle_entreno') {
+    const entrenoId = Number(body.entrenoId)
+    if (!Number.isInteger(entrenoId) || entrenoId <= 0) {
+      return sendJson(res, 400, { error: 'ID de entrenamiento no válido.' })
+    }
+    const [entRows, serRows] = await readBatch([
+      {
+        sql: `SELECT id, sesion_plan_id, inicio, fin,
+                     molestia_rodilla_durante AS molestia_durante,
+                     molestia_rodilla_despues AS molestia_despues,
+                     hinchazon_dia_siguiente AS hinchazon, nota
+              FROM entrenos WHERE id = ? AND user_id = ? LIMIT 1`,
+        args: [entrenoId, user.id],
+      },
+      {
+        sql: `SELECT sr.id, sr.ejercicio_id, sr.sesion_ejercicio_id, sr.ronda, sr.lado,
+                     sr.reps, sr.peso_kg, sr.segundos, sr.rpe, sr.completada,
+                     e.nombre AS ejercicio_nombre, e.tipo_registro, e.grupo
+              FROM series_registradas sr
+              JOIN entrenos en ON en.id = sr.entreno_id
+              JOIN ejercicios e ON e.id = sr.ejercicio_id
+              WHERE sr.entreno_id = ? AND en.user_id = ?
+              ORDER BY sr.id ASC`,
+        args: [entrenoId, user.id],
+      },
+    ])
+    if (!entRows[0]) {
+      return sendJson(res, 404, { error: 'Entrenamiento no encontrado.' })
+    }
+    return sendJson(res, 200, { entreno: entRows[0], series: serRows })
+  }
+
+  if (action === 'editar_entreno') {
+    const entrenoId = Number(body.entrenoId)
+    if (!Number.isInteger(entrenoId) || entrenoId <= 0) {
+      return sendJson(res, 400, { error: 'ID de entrenamiento no válido.' })
+    }
+    const entreno = await queryOne(
+      `SELECT en.id, sp.tipo AS sesion_tipo
+       FROM entrenos en
+       LEFT JOIN sesiones_plan sp ON sp.id = en.sesion_plan_id
+       WHERE en.id = ? AND en.user_id = ? LIMIT 1`,
+      [entrenoId, user.id],
+    )
+    if (!entreno) {
+      return sendJson(res, 404, { error: 'Entrenamiento no encontrado.' })
+    }
+
+    const stmts = []
+    const esSup = entreno.sesion_tipo === 'superior'
+    const sets = []
+    const args = []
+    if (body.nota !== undefined) {
+      sets.push('nota = ?')
+      args.push(typeof body.nota === 'string' && body.nota.trim() ? body.nota.trim().slice(0, 2000) : null)
+    }
+    if (!esSup && body.molestiaDurante !== undefined) {
+      sets.push('molestia_rodilla_durante = ?')
+      args.push(clampMolestia(body.molestiaDurante))
+    }
+    if (!esSup && body.molestiaDespues !== undefined) {
+      sets.push('molestia_rodilla_despues = ?')
+      args.push(clampMolestia(body.molestiaDespues))
+    }
+    if (sets.length > 0) {
+      stmts.push({
+        sql: `UPDATE entrenos SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`,
+        args: [...args, entrenoId, user.id],
+      })
+    }
+
+    const series = Array.isArray(body.series) ? body.series.slice(0, 400) : []
+    for (const s of series) {
+      const sid = Number(s?.id)
+      if (!Number.isInteger(sid) || sid <= 0) continue
+      stmts.push({
+        sql: `UPDATE series_registradas
+              SET reps = ?, peso_kg = ?, segundos = ?, rpe = ?, completada = ?
+              WHERE id = ? AND entreno_id = ?`,
+        args: [
+          normalizeNonNegInt(s.reps),
+          (() => {
+            const p = parseDecimal(s.peso_kg)
+            return p !== null && p >= 0 ? p : null
+          })(),
+          normalizeNonNegInt(s.segundos),
+          normalizeRpe(s.rpe),
+          s.completada === false || s.completada === 0 ? 0 : 1,
+          sid,
+          entrenoId,
+        ],
+      })
+    }
+
+    if (stmts.length > 0) await batch(stmts)
+
+    // Recalcular el registro de carrera enlazado (distancia, tiempo, ritmos) si lo hay
+    const carrera = await queryOne('SELECT id, nota FROM carreras WHERE entreno_id = ? LIMIT 1', [entrenoId])
+    if (carrera) {
+      const [runRows] = await readBatch([
+        {
+          sql: `SELECT sr.reps, sr.segundos
+                FROM series_registradas sr
+                JOIN ejercicios e ON e.id = sr.ejercicio_id
+                WHERE sr.entreno_id = ? AND sr.completada = 1 AND e.tipo_registro = 'carrera'
+                  AND sr.reps >= 200 AND sr.segundos > 0
+                ORDER BY sr.id ASC`,
+          args: [entrenoId],
+        },
+      ])
+      if (runRows.length > 0) {
+        const dist = runRows.reduce((a, r) => a + Number(r.reps), 0)
+        const dur = runRows.reduce((a, r) => a + Number(r.segundos), 0)
+        const detalle = runRows
+          .map(
+            (r, i) =>
+              `#${i + 1} ${r.reps}m en ${formatDuracion(r.segundos)} (${formatRitmo(ritmoSegKm(r.reps, r.segundos))}/km)`,
+          )
+          .join(' · ')
+        await execute('UPDATE carreras SET distancia_m = ?, duracion_s = ?, series_detalle = ? WHERE id = ?', [
+          dist,
+          dur,
+          detalle,
+          carrera.id,
+        ])
+      }
+    }
+
+    const rodilla = await evaluarRodillaUsuario(user.id)
+    return sendJson(res, 200, { ok: true, evaluacionRodilla: rodilla.evaluacion, rodilla })
   }
 
   if (action === 'hinchazon_pendiente') {

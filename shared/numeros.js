@@ -166,15 +166,24 @@ export function prescripcionPorDefecto(ej = {}) {
   const tipoReg = ej.tipo_registro || 'fuerza'
   const grupo = ej.grupo || 'fuerza'
 
-  // 1. Casos especiales de Carrera (Pirámide, Fartlek, Series, Tempo, Rodaje, Sprints)
-  if (grupo === 'carrera' || tipoReg === 'carrera') {
-    const seq = extraerSecuenciaDistanciasMetros('', ej.nombre, ej.instrucciones)
-    if (seq) {
+  // 1. Ejercicios de agilidad (COD, aceleración, frenada, conos)
+  if (grupo === 'agilidad') {
+    return {
+      series_obj: 4,
+      reps_obj: ej.unilateral ? '4+4 pasadas' : '5 pasadas',
+      descanso_s: 75,
+      nota: 'Máxima calidad de aceleración/frenado bajando el centro de gravedad sin colapso de rodilla',
+    }
+  }
+
+  // 2. Casos especiales de Carrera basados en TIEMPO (Fartleks y Cuestas)
+  if (grupo === 'carrera' && (tipoReg === 'tiempo' || tipoReg === 'carrera')) {
+    if (nombre.includes('fartlek') && (nombre.includes('piramidal') || nombre.includes('pirámide') || nombre.includes('1-2-3-4'))) {
       return {
-        series_obj: seq.length,
-        reps_obj: `${seq.map((d) => `${d}m`).join('-')} @ Z4-Z5`,
-        descanso_s: 105,
-        nota: 'Pirámide en pista (1 a 2 bloques) · Descanso 90-120s activo andando entre repeticiones',
+        series_obj: 7,
+        reps_obj: '1-2-3-4-3-2-1 min Z4',
+        descanso_s: 60,
+        nota: 'Fartlek piramidal por tiempo en Zona 4 recuperando la mitad de cada tramo al trote suave en Z2',
       }
     }
     if (nombre.includes('fartlek') && (nombre.includes('5 min') || nombre.includes('5min') || inst.toLowerCase().includes('5 min'))) {
@@ -187,22 +196,77 @@ export function prescripcionPorDefecto(ej = {}) {
     }
     if (nombre.includes('fartlek')) {
       return {
-        series_obj: 6,
+        series_obj: 8,
         reps_obj: '2 min Z4-Z5 + 1 min suave Z2',
         descanso_s: 60,
         nota: 'Cambios de ritmo continuos alternando tramo fuerte y recuperación activa al trote',
+      }
+    }
+    if (nombre.includes('cuesta')) {
+      return {
+        series_obj: 8,
+        reps_obj: '45 seg subida Z4-Z5',
+        descanso_s: 90,
+        nota: 'Subidas potentes en cuesta (bajo impacto excéntrico) recuperando al bajar andando o trote suave',
+      }
+    }
+  }
+
+  // 3. Isométricos y ejercicios por tiempo (incluyendo Wall Drill isométrico #104)
+  if (tipoReg === 'isometrico' || tipoReg === 'tiempo') {
+    return {
+      series_obj: 3,
+      reps_obj: ej.unilateral ? '30 seg/lado' : '35 seg',
+      descanso_s: 60,
+      nota: ej.instrucciones ? ej.instrucciones.slice(0, 90) : 'Mantener tensión isométrica constante',
+    }
+  }
+
+  // 4. Casos de Carrera por DISTANCIA (Pirámide, Series, Tempo, Rodaje, Tirada, Drills)
+  if (tipoReg === 'carrera') {
+    const seq = extraerSecuenciaDistanciasMetros('', ej.nombre, ej.instrucciones)
+    if (seq) {
+      return {
+        series_obj: seq.length,
+        reps_obj: `${seq.map((d) => `${d}m`).join('-')} @ Z4-Z5`,
+        descanso_s: 105,
+        nota: 'Pirámide en pista (1 a 2 bloques) · Descanso 90-120s activo andando entre repeticiones',
+      }
+    }
+    if (nombre.includes('tirada larga') || nombre.includes('14k')) {
+      return {
+        series_obj: 1,
+        reps_obj: '14000m @ Z2 Progresivo',
+        descanso_s: 0,
+        nota: 'Primeros dos tercios en Z2 cómoda cerrando los últimos 3-4 km cerca de ritmo objetivo',
+      }
+    }
+    if (nombre.includes('rodaje') || nombre.includes('carrera continua')) {
+      return {
+        series_obj: 1,
+        reps_obj: '8000m @ Z2',
+        descanso_s: 0,
+        nota: 'Rodaje aeróbico continuo en Zona 2 vigilando sensaciones de rodilla',
       }
     }
     if (nombre.includes('200m') || nombre.includes('300m')) {
       const dist = nombre.includes('200m') ? '200m' : '300m'
       return {
         series_obj: 8,
-        reps_obj: `${dist} @ R5-Velocidad`,
+        reps_obj: `${dist} @ Z5 Velocidad`,
         descanso_s: 90,
         nota: `Series rápidas de ${dist} con técnica fluida y recuperación andando 90s`,
       }
     }
-    if (nombre.includes('400m') || nombre.includes('500m')) {
+    if (nombre.includes('500m')) {
+      return {
+        series_obj: 6,
+        reps_obj: '500m @ Z4-Z5',
+        descanso_s: 105,
+        nota: 'Series de 500m a ritmo 5K con 90-120s de recuperación activa andando',
+      }
+    }
+    if (nombre.includes('400m')) {
       return {
         series_obj: 6,
         reps_obj: '400m @ Z5',
@@ -228,14 +292,6 @@ export function prescripcionPorDefecto(ej = {}) {
         nota: `Series largas de umbral (${dist}) con 2 min de recuperación`,
       }
     }
-    if (nombre.includes('cuesta')) {
-      return {
-        series_obj: 8,
-        reps_obj: '45 seg subida Z4-Z5',
-        descanso_s: 90,
-        nota: 'Subidas potentes en cuesta (bajo impacto excéntrico) recuperando al bajar andando o trote suave',
-      }
-    }
     if (nombre.includes('tempo') || nombre.includes('umbral')) {
       return {
         series_obj: 1,
@@ -244,10 +300,18 @@ export function prescripcionPorDefecto(ej = {}) {
         nota: 'Bloque controlado a ritmo de umbral anaeróbico sostenido',
       }
     }
-    if (nombre.includes('skip') || nombre.includes('ankling') || nombre.includes('drill') || nombre.includes('rectas') || nombre.includes('strides')) {
+    if (nombre.includes('rectas') || nombre.includes('strides')) {
+      return {
+        series_obj: 6,
+        reps_obj: '80 metros',
+        descanso_s: 45,
+        nota: 'Rectas progresivas al 80-85% con técnica suelta · volver caminando',
+      }
+    }
+    if (nombre.includes('skip') || nombre.includes('ankling') || nombre.includes('drill') || nombre.includes('carioca') || nombre.includes('butt kicks') || nombre.includes('tijeras') || nombre.includes('bounds')) {
       return {
         series_obj: 3,
-        reps_obj: '40 metros',
+        reps_obj: '30 metros',
         descanso_s: 45,
         nota: 'Técnica reactiva de carrera · recuperación caminando de vuelta',
       }
@@ -257,15 +321,6 @@ export function prescripcionPorDefecto(ej = {}) {
       reps_obj: '8000m @ Z2',
       descanso_s: 0,
       nota: 'Rodaje aeróbico continuo en Zona 2 vigilando sensaciones de rodilla',
-    }
-  }
-
-  if (tipoReg === 'isometrico' || tipoReg === 'tiempo') {
-    return {
-      series_obj: 3,
-      reps_obj: ej.unilateral ? '30 seg/lado' : '35 seg',
-      descanso_s: 60,
-      nota: ej.instrucciones ? ej.instrucciones.slice(0, 90) : 'Mantener tensión isométrica constante',
     }
   }
 

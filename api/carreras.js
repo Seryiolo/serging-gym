@@ -8,6 +8,7 @@ import { methodNotAllowed, readJson, sendJson, withErrorHandling } from './_lib/
 import { batch, execute, query, queryOne, readBatch } from './_lib/turso.js'
 import { esISO, hoyMadrid } from '../shared/fechas.js'
 import { formatRitmo } from '../shared/numeros.js'
+import { estimarRitmo10kDesdeEsfuerzos } from '../shared/ritmos.js'
 
 const TIPOS_CARRERA = new Set([
   'rodaje',
@@ -24,7 +25,7 @@ const SUPERFICIES_VALIDAS = new Set(['pista', 'asfalto', 'tierra', 'cinta'])
 /**
  * Calcula Z1..Z5 personalizadas a partir de los ritmos de referencia del usuario.
  */
-export function calcularZonasRitmo(ritmosReferencia = []) {
+export function calcularZonasRitmo(ritmosReferencia = [], auto = null) {
   // Ordenar por fecha mas reciente para quedarnos con la referencia vigente de cada distancia
   const vigentesPorDist = new Map()
   for (const r of ritmosReferencia) {
@@ -36,6 +37,14 @@ export function calcularZonasRitmo(ritmosReferencia = []) {
   }
 
   const refs = Array.from(vigentesPorDist.values())
+  const fechaManual = refs.reduce((max, r) => (String(r.fecha || '') > max ? String(r.fecha || '') : max), '')
+  const usarAuto = Boolean(auto?.ritmo10k > 0) && (refs.length === 0 || String(auto.fecha || '') > fechaManual)
+  if (usarAuto) {
+    vigentesPorDist.clear()
+    vigentesPorDist.set(10000, { distancia_m: 10000, ritmo_seg_km: auto.ritmo10k, fecha: auto.fecha })
+    refs.length = 0
+    refs.push(vigentesPorDist.get(10000))
+  }
 
   // Estimar ritmo equivalente de 10k con formula de Riegel: ritmo2 = ritmo1 * (D2 / D1)^0.06
   let ritmo10k = 285 // 4:45/km por defecto si aun no hay marcas
@@ -111,6 +120,39 @@ export function calcularZonasRitmo(ritmosReferencia = []) {
   }))
 }
 
+/** Esfuerzos reales (series/tempos/competiciones) de los últimos meses para estimar zonas. */
+async function cargarEsfuerzosRecientes(userId) {
+  return query(
+    `SELECT sr.reps AS distancia_m, sr.segundos, substr(e.inicio, 1, 10) AS fecha
+     FROM series_registradas sr
+     JOIN entrenos e ON e.id = sr.entreno_id
+     JOIN carreras c ON c.entreno_id = e.id
+     JOIN ejercicios ej ON ej.id = sr.ejercicio_id
+     WHERE e.user_id = ? AND sr.completada = 1 AND ej.tipo_registro = 'carrera'
+       AND sr.reps >= 600 AND sr.segundos > 0
+       AND c.tipo IN ('series', 'fartlek', 'tempo', 'competicion')
+       AND substr(e.inicio, 1, 10) >= date('now', '-90 day')`,
+    [userId],
+  )
+}
+
+async function zonasConAuto(userId, ritmosReferencia) {
+  const esfuerzos = await cargarEsfuerzosRecientes(userId)
+  const auto = estimarRitmo10kDesdeEsfuerzos(esfuerzos, hoyMadrid())
+  const zonasRitmo = calcularZonasRitmo(ritmosReferencia, auto)
+  const fechaManual = (ritmosReferencia || []).reduce(
+    (max, r) => (String(r.fecha || '') > max ? String(r.fecha || '') : max),
+    '',
+  )
+  const origenAuto = Boolean(auto) && (!ritmosReferencia?.length || auto.fecha > fechaManual)
+  const zonasInfo = {
+    origen: origenAuto ? 'auto' : 'manual',
+    ritmo10k: auto?.ritmo10k ?? null,
+    basadoEn: auto?.basadoEn ?? 0,
+  }
+  return { zonasRitmo, zonasInfo }
+}
+
 export default withErrorHandling(async function carrerasHandler(req, res) {
   const user = await requireUser(req, res)
   if (!user) return
@@ -145,12 +187,13 @@ export default withErrorHandling(async function carrerasHandler(req, res) {
       },
     ])
 
-    const zonasRitmo = calcularZonasRitmo(ritmosReferencia)
+    const { zonasRitmo, zonasInfo } = await zonasConAuto(user.id, ritmosReferencia)
     return sendJson(res, 200, {
       carreras,
       ritmosReferencia,
       objetivos,
       zonasRitmo,
+      zonasInfo,
     })
   }
 
@@ -242,10 +285,12 @@ export default withErrorHandling(async function carrerasHandler(req, res) {
       'SELECT id, distancia_m, ritmo_seg_km, fecha FROM ritmos_referencia WHERE user_id = ? ORDER BY distancia_m ASC, fecha DESC',
       [user.id],
     )
+    const { zonasRitmo, zonasInfo } = await zonasConAuto(user.id, ritmosReferencia)
     return sendJson(res, 200, {
       ok: true,
       ritmosReferencia,
-      zonasRitmo: calcularZonasRitmo(ritmosReferencia),
+      zonasRitmo,
+      zonasInfo,
     })
   }
 

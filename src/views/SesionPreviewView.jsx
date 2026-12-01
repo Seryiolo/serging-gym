@@ -35,6 +35,7 @@ import {
   cambiarSesionDia,
 } from '../lib/api'
 import ExerciseThumb from '../components/ExerciseThumb'
+import EditarEntrenoModal from '../components/EditarEntrenoModal'
 import { formatLargo } from '../../shared/fechas'
 import {
   formatDescanso,
@@ -82,6 +83,7 @@ export default function SesionPreviewView({
   const [verMasDesc, setVerMasDesc] = useState(false)
   const [colapsados, setColapsados] = useState({})
   const [eliminandoEntreno, setEliminandoEntreno] = useState(false)
+  const [editandoEntreno, setEditandoEntreno] = useState(false)
 
   // Modal sustituir o añadir ejercicio
   const [itemSustituir, setItemSustituir] = useState(null)
@@ -939,7 +941,7 @@ export default function SesionPreviewView({
                   Descartar borrador (no cuenta para rodilla)
                 </button>
               </div>
-            ) : esCarrera ? (
+            ) : esCarrera && sesion.estado !== 'completada' ? (
               <div className="flex flex-col gap-2">
                 {tieneEjercicios ? (
                   <>
@@ -979,6 +981,16 @@ export default function SesionPreviewView({
                 >
                   Repetir entrenamiento
                 </button>
+                {(detalle?.entreno?.id || detalle?.sesion?.entreno_id) && (
+                  <button
+                    type="button"
+                    onClick={() => setEditandoEntreno(true)}
+                    className="w-full h-10 rounded-full border border-[#D8DCE3] bg-white text-[#1E2433] text-xs font-semibold hover:bg-[#F5F5F7] transition flex items-center justify-center gap-1.5"
+                  >
+                    <SlidersHorizontal size={13} className="text-[#EE8641]" />
+                    Revisar / editar entrenamiento completado
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={eliminandoEntreno}
@@ -1002,6 +1014,18 @@ export default function SesionPreviewView({
             )}
           </div>
         </div>
+      )}
+
+      {editandoEntreno && (detalle?.entreno?.id || detalle?.sesion?.entreno_id) && (
+        <EditarEntrenoModal
+          entrenoId={detalle?.entreno?.id || detalle?.sesion?.entreno_id}
+          esTorso={sesion?.tipo === 'superior'}
+          onGuardado={async () => {
+            await cargarSesion()
+            onSessionUpdated?.()
+          }}
+          onClose={() => setEditandoEntreno(false)}
+        />
       )}
 
       {/* Modal Sustituir o Añadir Ejercicio */}

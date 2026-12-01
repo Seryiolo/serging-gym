@@ -8,6 +8,7 @@ import {
   getCarreras,
   getEjercicios,
   generarSemana,
+  crearSesionDia,
   reorganizarSemana,
   completarSesion,
   eliminarEntreno,
@@ -40,6 +41,7 @@ import CarreraModal from './components/CarreraModal'
 import GenerarSemanaModal from './components/GenerarSemanaModal'
 import ReorganizarSemanaModal from './components/ReorganizarSemanaModal'
 import NuevoEjercicioModal from './components/NuevoEjercicioModal'
+import NuevaSesionModal from './components/NuevaSesionModal'
 
 import LoginView from './views/LoginView'
 import HomeView from './views/HomeView'
@@ -202,6 +204,7 @@ export default function App() {
   const [generarSemanaLunes, setGenerarSemanaLunes] = useState(null)
   const [reorganizarSemanaLunes, setReorganizarSemanaLunes] = useState(null)
   const [modalNuevoEjercicio, setModalNuevoEjercicio] = useState(false)
+  const [nuevaSesionFecha, setNuevaSesionFecha] = useState(null)
 
   // Persistencia automática del entrenamiento en curso
   useEffect(() => {
@@ -476,6 +479,14 @@ export default function App() {
     })
   }
 
+  const handleCrearSesionDia = async (payload) => {
+    await crearSesionDia(payload)
+    await cargarDatosPrincipales({
+      mes: payload.fecha.slice(0, 7),
+      lunes: lunesDe(payload.fecha),
+    })
+  }
+
   const handleReorganizarSemana = async ({ cambios, lunes }) => {
     const lunesObjetivo = lunes || reorganizarSemanaLunes || lunesDe(fechaAgenda)
     await reorganizarSemana({ cambios, lunes: lunesObjetivo })
@@ -575,6 +586,7 @@ export default function App() {
               ...prev,
               ritmosReferencia: res.ritmosReferencia,
               zonasRitmo: res.zonasRitmo || prev.zonasRitmo,
+              zonasInfo: res.zonasInfo || prev.zonasInfo,
             }
           : prev
       )
@@ -768,6 +780,7 @@ export default function App() {
                   }
                   onOpenCarreraModal={(sp) => setCarreraModalCtx(sp ?? null)}
                   onOpenPesoModal={(f) => setPesoModalFecha(f || fechaAgenda)}
+                  onOpenNuevaSesion={(f) => setNuevaSesionFecha(f || fechaAgenda)}
                   activeWorkoutRunning={Boolean(entrenoActivo)}
                 />
               )}
@@ -911,6 +924,14 @@ export default function App() {
             }
             onReorganizar={handleReorganizarSemana}
             onClose={() => setReorganizarSemanaLunes(null)}
+          />
+        )}
+
+        {nuevaSesionFecha && (
+          <NuevaSesionModal
+            fecha={nuevaSesionFecha}
+            onCrear={handleCrearSesionDia}
+            onClose={() => setNuevaSesionFecha(null)}
           />
         )}
 

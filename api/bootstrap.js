@@ -79,13 +79,15 @@ export default withErrorHandling(async function bootstrapHandler(req, res) {
       args: [],
     },
     {
-      sql: `SELECT id, inicio,
-                   molestia_rodilla_durante AS molestia_durante,
-                   molestia_rodilla_despues AS molestia_despues,
-                   hinchazon_dia_siguiente AS hinchazon
-            FROM entrenos
-            WHERE user_id = ?
-            ORDER BY inicio DESC, id DESC
+      sql: `SELECT e.id, e.inicio,
+                   e.molestia_rodilla_durante AS molestia_durante,
+                   e.molestia_rodilla_despues AS molestia_despues,
+                   e.hinchazon_dia_siguiente AS hinchazon
+            FROM entrenos e
+            LEFT JOIN sesiones_plan sp ON sp.id = e.sesion_plan_id
+            WHERE e.user_id = ?
+              AND (sp.tipo IS NULL OR sp.tipo != 'superior')
+            ORDER BY e.inicio DESC, e.id DESC
             LIMIT 25`,
       args: [user.id],
     },

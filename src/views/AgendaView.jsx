@@ -91,6 +91,7 @@ export default function AgendaView({
   onOpenReorganizarSemana,
   onOpenCarreraModal,
   onOpenPesoModal,
+  onOpenNuevaSesion,
   activeWorkoutRunning = false,
 }) {
   const [modoVista, setModoVista] = useState('semanal') // 'semanal' | 'mensual'
@@ -500,6 +501,27 @@ export default function AgendaView({
                 <X size={17} />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setFabAbierto(false)
+                onOpenNuevaSesion?.(fechaSeleccionada)
+              }}
+              className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F5F5F7] hover:bg-[#ECEFF4] text-left transition"
+            >
+              <span className="w-10 h-10 rounded-full bg-[#242938] text-white flex items-center justify-center shrink-0">
+                <Plus size={18} />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#1E2433]">
+                  Añadir entrenamiento este día
+                </p>
+                <p className="text-xs text-[#6B7280]">
+                  Torso, pierna, pista... en cualquier día ({fechaSeleccionada})
+                </p>
+              </div>
+            </button>
 
             <button
               type="button"

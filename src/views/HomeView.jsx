@@ -48,7 +48,6 @@ export default function HomeView({
   onOpenCarreraModal,
   onOpenGenerarSemana,
   onOpenReorganizarSemana,
-  onIrAgendaFecha,
   onGoToVideos,
   onGoToRodilla,
   onOpenVideo,
@@ -150,45 +149,6 @@ export default function HomeView({
           </div>
         </section>
       )}
-
-      {/* Banner de inicio oficial del plan: 16 de noviembre de 2026 */}
-      <section className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 shadow-2xs space-y-3">
-        <div className="flex items-start gap-2.5">
-          <span className="w-8 h-8 rounded-full bg-[#EE8641] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-            <Calendar size={17} />
-          </span>
-          <div className="flex-1 min-w-0">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#EE6B2F]">
-              Inicio de entrenamiento
-            </span>
-            <h2 className="text-[14.5px] font-semibold text-[#1E2433] leading-snug mt-0.5">
-              El plan comienza el lunes 16 de noviembre de 2026
-            </h2>
-            <p className="text-xs text-[#6B7280] leading-relaxed mt-1">
-              Tu semana de adaptación de rodilla (fuerza unilateral, torso y carrera de calidad) está lista a partir del 16 de noviembre. Puedes consultar el horario y reorganizar los días como mejor te convenga.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => onIrAgendaFecha?.('2026-11-16')}
-            className="h-10 px-3 rounded-full bg-[#242938] text-white text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition"
-          >
-            <Calendar size={13} className="shrink-0" />
-            <span>Semana 16 nov</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenReorganizarSemana?.('2026-11-16')}
-            className="h-10 px-3 rounded-full bg-white border border-[#D1D5DB] text-[#1E2433] text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:bg-[#F5F5F7] transition"
-          >
-            <ArrowUpDown size={13} className="text-[#EE8641] shrink-0" />
-            <span>Mover días</span>
-          </button>
-        </div>
-      </section>
 
       {/* Aviso 24h de control de hinchazón post-entreno si hay sesión reciente pendiente */}
       {pendienteHinchazon && (

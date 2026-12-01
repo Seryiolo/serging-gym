@@ -81,13 +81,15 @@ export async function evaluarRodillaUsuario(userId) {
       args: [],
     },
     {
-      sql: `SELECT id, inicio,
-                   molestia_rodilla_durante AS molestia_durante,
-                   molestia_rodilla_despues AS molestia_despues,
-                   hinchazon_dia_siguiente AS hinchazon
-            FROM entrenos
-            WHERE user_id = ?
-            ORDER BY inicio DESC, id DESC
+      sql: `SELECT e.id, e.inicio,
+                   e.molestia_rodilla_durante AS molestia_durante,
+                   e.molestia_rodilla_despues AS molestia_despues,
+                   e.hinchazon_dia_siguiente AS hinchazon
+            FROM entrenos e
+            LEFT JOIN sesiones_plan sp ON sp.id = e.sesion_plan_id
+            WHERE e.user_id = ?
+              AND (sp.tipo IS NULL OR sp.tipo != 'superior')
+            ORDER BY e.inicio DESC, e.id DESC
             LIMIT 25`,
       args: [userId],
     },
@@ -129,8 +131,8 @@ const FALLBACK_PIERNA_B = {
       tipo: 'accesorios',
       huecos: [
         { orden: 1, rol: 'ancla', ejercicio_id: 31, rotacion: 'nunca', superserie: 2, series: 3, reps: '25 seg/lado', rpe_objetivo: 8.0, descanso_s: 45, nota: 'Empuje isométrico de isquios' },
-        { orden: 2, rol: 'variable', ejercicio_id: 35, filtro_grupo: 'cuadriceps', filtro_tipo_registro: 'isometrico', rotacion: 'semanal', superserie: 2, series: 3, reps: '30 seg/lado', rpe_objetivo: 8.0, descanso_s: 60, nota: 'Isométrico analgésico tendón rotuliano' },
-        { orden: 3, rol: 'variable', ejercicio_id: 5, filtro_grupo: 'core', rotacion: 'semanal', superserie: null, series: 3, reps: '10+10', rpe_objetivo: 7.5, descanso_s: 45, nota: 'Pelvis estable durante todo el set' },
+        { orden: 2, rol: 'variable', ejercicio_id: 80, filtro_grupo: 'cuadriceps', filtro_tipo_registro: 'isometrico', rotacion: 'semanal', superserie: 2, series: 3, reps: '35-40 seg', rpe_objetivo: 8.0, descanso_s: 60, nota: 'Isométrico analgésico tendón rotuliano' },
+        { orden: 3, rol: 'variable', ejercicio_id: 85, filtro_grupo: 'core', filtro_tipo_registro: 'isometrico', rotacion: 'semanal', superserie: null, series: 3, reps: '30 seg/lado', rpe_objetivo: 7.5, descanso_s: 45, nota: 'Pelvis estable durante todo el set' },
       ],
     },
   ],
@@ -191,8 +193,16 @@ function resolverEjercicioHueco({ hueco, plantillaKey, bloqueOrden, lunes, userI
 
   let candidatos = candidatosDeHueco(catalogo, filtro, ctx)
   if (filtro.grupo === 'carrera' && filtro.patron !== 'tecnica_carrera') {
+    const patronesExcluidosPista = new Set([
+      'tecnica_carrera',
+      'mecanica_aceleracion',
+      'carrera_continua',
+      'tirada_larga',
+      'rodaje_con_progresivos',
+      'velocidad_controlada',
+    ])
     const principalesCarrera = candidatos.filter(
-      (c) => c.patron !== 'tecnica_carrera' && c.patron !== 'mecanica_aceleracion',
+      (c) => !patronesExcluidosPista.has(c.patron),
     )
     if (principalesCarrera.length > 0) candidatos = principalesCarrera
   }
@@ -1047,5 +1057,42 @@ export async function reemplazarSesionPorItems(
   }
 
   await batch(stmts)
+  return { ok: true, sesionPlanId }
+}
+
+/**
+ * Crea una sesión NUEVA en una fecha concreta (p. ej. un día libre) a partir de una
+ * plantilla del sistema o de una rutina favorita, manteniendo las reglas de rotación
+ * de ejercicios de la semana y la fase de rodilla. Si algo falla, no deja sesiones vacías.
+ */
+export async function crearSesionEnFecha(userId, fecha, { plantillaId = null, items = null, titulo, tipo, descripcion } = {}) {
+  const lunes = lunesDe(fecha)
+  const semana = await execute(
+    `INSERT INTO semanas (user_id, lunes, dias_objetivo, hay_carrera, origen)
+     VALUES (?, ?, 5, 0, 'auto')
+     ON CONFLICT(user_id, lunes) DO UPDATE SET lunes = excluded.lunes
+     RETURNING id`,
+    [userId, lunes],
+  )
+  const semanaId = semana.rows[0]?.id
+  if (!semanaId) throw httpError(500, 'No se pudo preparar la semana.')
+
+  const ins = await execute(
+    `INSERT INTO sesiones_plan (semana_id, user_id, fecha, plantilla_id, tipo, titulo, descripcion, estado)
+     VALUES (?, ?, ?, NULL, 'mixta', 'Nueva sesión', NULL, 'pendiente')
+     RETURNING id`,
+    [semanaId, userId, fecha],
+  )
+  const sesionPlanId = ins.rows[0]?.id
+  try {
+    if (plantillaId) {
+      await reemplazarSesionPorPlantilla(userId, sesionPlanId, plantillaId)
+    } else {
+      await reemplazarSesionPorItems(userId, sesionPlanId, { titulo, tipo, descripcion, items })
+    }
+  } catch (err) {
+    await execute('DELETE FROM sesiones_plan WHERE id = ? AND user_id = ?', [sesionPlanId, userId])
+    throw err
+  }
   return { ok: true, sesionPlanId }
 }

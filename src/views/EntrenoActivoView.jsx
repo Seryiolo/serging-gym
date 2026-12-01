@@ -81,6 +81,8 @@ export default function EntrenoActivoView({
   const [guardandoFin, setGuardandoFin] = useState(false)
   const [errorFin, setErrorFin] = useState('')
   const [resultadoRodilla, setResultadoRodilla] = useState(null)
+  // El tren superior no carga la rodilla: no se pregunta molestia ni cuenta para la progresión
+  const esTorso = entreno?.sesion?.tipo === 'superior'
 
   // Mantener pantalla encendida durante el entrenamiento activo (Screen Wake Lock API)
   useEffect(() => {
@@ -343,8 +345,8 @@ export default function EntrenoActivoView({
         inicio: entreno.inicioIso,
         fin: new Date().toISOString(),
         duracionSeg,
-        molestiaDurante,
-        molestiaDespues,
+        molestiaDurante: esTorso ? null : molestiaDurante,
+        molestiaDespues: esTorso ? null : molestiaDespues,
         nota: notaSesion.trim() || undefined,
         series: seriesPayload,
       })
@@ -1194,7 +1196,8 @@ export default function EntrenoActivoView({
                   </div>
                 )}
 
-                {/* Molestia rodilla durante y al acabar */}
+                {/* Molestia rodilla durante y al acabar (no aplica a tren superior) */}
+                {!esTorso && (
                 <div className="bg-[#F5F5F7] rounded-2xl p-4 space-y-4 border border-[#ECEEF2]">
                   <div>
                     <div className="flex items-center justify-between text-xs mb-1.5">
@@ -1239,6 +1242,7 @@ export default function EntrenoActivoView({
                     </div>
                   </div>
                 </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-medium text-[#6B7280] mb-1">

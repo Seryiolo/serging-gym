@@ -5,8 +5,8 @@
  */
 import { requireUser } from './_lib/auth.js'
 import { getQuery, methodNotAllowed, readJson, sendJson, withErrorHandling } from './_lib/http.js'
-import { batch, execute } from './_lib/turso.js'
-import { cargarSesionesSemana, generarSemanaPlan } from './_lib/planner-db.js'
+import { batch, execute, queryOne } from './_lib/turso.js'
+import { cargarSesionesSemana, crearSesionEnFecha, generarSemanaPlan } from './_lib/planner-db.js'
 import { esISO, hoyMadrid, lunesDe } from '../shared/fechas.js'
 
 export default withErrorHandling(async function semanaHandler(req, res) {
@@ -48,6 +48,44 @@ export default withErrorHandling(async function semanaHandler(req, res) {
     })
 
     return sendJson(res, 200, { ok: true, semana, sesiones })
+  }
+
+  if (action === 'crear_sesion_dia') {
+    const fecha = String(body.fecha || '').trim()
+    if (!esISO(fecha)) {
+      return sendJson(res, 400, { error: 'La fecha debe tener formato YYYY-MM-DD.' })
+    }
+    if (body.modo === 'favorita') {
+      const rutinaId = Number(body.rutinaFavoritaId)
+      const rutina = Number.isInteger(rutinaId) && rutinaId > 0
+        ? await queryOne(
+            'SELECT nombre, tipo, descripcion, items_json FROM rutinas_favoritas WHERE id = ? AND user_id = ? LIMIT 1',
+            [rutinaId, user.id],
+          )
+        : null
+      if (!rutina) {
+        return sendJson(res, 404, { error: 'Rutina favorita no encontrada.' })
+      }
+      let items = []
+      try {
+        items = JSON.parse(rutina.items_json || '[]')
+      } catch {
+        items = []
+      }
+      const out = await crearSesionEnFecha(user.id, fecha, {
+        titulo: rutina.nombre,
+        tipo: rutina.tipo,
+        descripcion: rutina.descripcion || 'Rutina favorita personalizada',
+        items,
+      })
+      return sendJson(res, 200, out)
+    }
+    const plantillaId = Number(body.plantillaId)
+    if (!Number.isInteger(plantillaId) || plantillaId <= 0) {
+      return sendJson(res, 400, { error: 'Selecciona una plantilla válida.' })
+    }
+    const out = await crearSesionEnFecha(user.id, fecha, { plantillaId })
+    return sendJson(res, 200, out)
   }
 
   if (action === 'mover_sesion') {

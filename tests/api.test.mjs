@@ -21,6 +21,7 @@ import {
   isYouTubeExercise,
 } from '../src/lib/media.js'
 import { T } from '../shared/planner.js'
+import { estimarRitmo10kDesdeEsfuerzos } from '../shared/ritmos.js'
 import {
   parseTiempoSegundos,
   formatSegundosInput,
@@ -315,10 +316,50 @@ test('numeros: parseTiempoSegundos, extraerDistanciaMetros y formatearMarcaLogic
   const prescFartlek = prescripcionPorDefecto({
     nombre: 'Fartlek 5K/10K: 5 min Zona 4 + 1:30 min Zona 2',
     grupo: 'carrera',
-    tipo_registro: 'carrera',
+    tipo_registro: 'tiempo',
   })
   assert.equal(prescFartlek.series_obj, 4)
   assert.equal(prescFartlek.descanso_s, 90)
+
+  const prescAgilidad = prescripcionPorDefecto({
+    nombre: 'Cambios de dirección a 45° planificados',
+    grupo: 'agilidad',
+    tipo_registro: 'fuerza',
+    unilateral: 1,
+  })
+  assert.equal(prescAgilidad.series_obj, 4)
+  assert.equal(prescAgilidad.reps_obj, '4+4 pasadas')
+
+  const prescWallDrill = prescripcionPorDefecto({
+    nombre: 'Wall Drill isométrico de aceleración (cambio 1-2)',
+    grupo: 'carrera',
+    tipo_registro: 'isometrico',
+    unilateral: 1,
+  })
+  assert.equal(prescWallDrill.reps_obj, '30 seg/lado')
+
+  const presc500 = prescripcionPorDefecto({
+    nombre: 'Series de 6×500m a Ritmo 5K (Zona 4-5)',
+    grupo: 'carrera',
+    tipo_registro: 'carrera',
+  })
+  assert.equal(presc500.reps_obj, '500m @ Z4-Z5')
+})
+
+test('ritmos: estimarRitmo10kDesdeEsfuerzos calcula ritmo equivalente 10K con mínimo 3 esfuerzos recientes', () => {
+  assert.equal(estimarRitmo10kDesdeEsfuerzos([], '2026-12-01'), null)
+  const est = estimarRitmo10kDesdeEsfuerzos(
+    [
+      { distancia_m: 1000, segundos: 255, fecha: '2026-11-20' },
+      { distancia_m: 1000, segundos: 258, fecha: '2026-11-25' },
+      { distancia_m: 2000, segundos: 550, fecha: '2026-11-29' },
+      { distancia_m: 1000, segundos: 210, fecha: '2026-01-01' }, // fuera de ventana de 90 días
+    ],
+    '2026-12-01',
+  )
+  assert.ok(est && est.ritmo10k >= 270 && est.ritmo10k <= 315, `ritmo10k fuera de rango: ${est?.ritmo10k}`)
+  assert.equal(est.basadoEn, 3)
+  assert.equal(est.fecha, '2026-11-29')
 })
 
 // --------------------------------------------------- 6. Auditoría Cero Secretos

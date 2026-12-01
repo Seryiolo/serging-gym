@@ -363,6 +363,7 @@ export default withErrorHandling(async function evolucionHandler(req, res) {
               LEFT JOIN sesiones_plan sp ON sp.id = e.sesion_plan_id
               LEFT JOIN carreras c ON c.entreno_id = e.id
               WHERE e.user_id = ?
+                AND (sp.tipo IS NULL OR sp.tipo != 'superior')
               GROUP BY e.id
               ORDER BY e.inicio DESC, e.id DESC
               LIMIT 25`,
@@ -382,6 +383,8 @@ export default withErrorHandling(async function evolucionHandler(req, res) {
                 AND substr(e.inicio, 1, 10) >= ?
                 AND substr(e.inicio, 1, 10) <= ?
                 AND e.hinchazon_dia_siguiente IS NULL
+                AND (sp.tipo IS NULL OR sp.tipo != 'superior')
+                AND (e.molestia_rodilla_durante IS NOT NULL OR e.molestia_rodilla_despues IS NOT NULL)
               ORDER BY e.inicio DESC, e.id DESC`,
         args: [user.id, desdeHinchazon, hastaHinchazon],
       },

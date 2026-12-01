@@ -127,6 +127,7 @@ export default function EvolucionView({
   const ritmosReferencia = useMemo(() => carrerasData?.ritmosReferencia || [], [carrerasData])
   const objetivos = carrerasData?.objetivos || []
   const zonasRitmo = carrerasData?.zonasRitmo || []
+  const zonasInfo = carrerasData?.zonasInfo || null
 
   // Filtrado de peso por rango temporal
   const pesosFiltrados = useMemo(() => {
@@ -974,6 +975,11 @@ export default function EvolucionView({
 
             {zonasRitmo.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-[#F1F3F6]">
+                <p className="text-[10.5px] text-[#6B7280] leading-snug pb-1">
+                  {zonasInfo?.origen === 'auto'
+                    ? `Zonas actualizadas automáticamente con tus últimas ${zonasInfo.basadoEn} series (ritmo equivalente 10K ≈ ${formatRitmo(zonasInfo.ritmo10k)}/km). Aproximado.`
+                    : 'Zonas calculadas con tus marcas de referencia. Se recalcularán solas cuando registres series de pista más recientes y rápidas.'}
+                </p>
                 {zonasRitmo.map((z) => (
                   <div
                     key={z.codigo}

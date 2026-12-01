@@ -67,7 +67,7 @@ INSERT INTO plantilla_huecos
 VALUES
 -- --- 1. TORSO A ---
 (101, 10, 1, 'ancla', 3, NULL, NULL, NULL, 'nunca', 1, 2, '8 reps', NULL, 30, 'Extensión torácica en banco exhalando profundo'),
-(102, 10, 2, 'variable', 5, 'core', NULL, 'isometrico', 'semanal', 1, 2, '30 seg', NULL, 45, 'Core isométrico antirrotación sin bascular pelvis'),
+(102, 10, 2, 'variable', 86, 'core', NULL, 'isometrico', 'semanal', 1, 2, '30 seg', NULL, 45, 'Core isométrico antirrotación sin bascular pelvis'),
 (103, 11, 1, 'ancla', 10, NULL, NULL, NULL, 'nunca', NULL, 4, '6-8', 8.5, 120, 'Press banca plano: ejercicio ancla de progresión'),
 (104, 11, 2, 'variable', 14, 'hombro', 'empuje_vertical', 'fuerza', 'semanal', NULL, 3, '8-10', 8.0, 90, 'Empuje vertical con glúteos y abdomen activos'),
 (105, 12, 1, 'variable', 11, 'pecho', NULL, 'fuerza', 'semanal', 2, 3, '10-12', 8.0, 30, 'Accesorio de pectoral en superserie con tríceps'),
@@ -83,7 +83,7 @@ VALUES
 (206, 22, 2, 'variable', 67, 'cuadriceps', NULL, 'fuerza', 'semanal', NULL, 3, '8+8', 8.0, 90, 'Fuerza unilateral de cuádriceps con alineación estricta'),
 (207, 23, 1, 'variable', 33, 'gluteo', NULL, 'fuerza', 'semanal', 2, 3, '8+8', 7.5, 30, 'Estabilidad en plano frontal y glúteo medio'),
 (208, 23, 2, 'ancla', 60, NULL, NULL, NULL, 'nunca', 2, 3, '8+8', 8.5, 75, 'Puente de isquios unilateral para co-contracción protectora'),
-(209, 23, 3, 'variable', 35, 'cuadriceps', NULL, 'fuerza', 'semanal', NULL, 3, '8-10 reps/lado', 8.0, 90, 'Fuerza tendinoso rotuliano'),
+(209, 23, 3, 'variable', 80, 'cuadriceps', NULL, 'isometrico', 'semanal', NULL, 3, '35-40 seg', 8.0, 60, 'Isométrico tendinoso rotuliano (Spanish Squat / Wall Sit)'),
 (210, 23, 4, 'ancla', 66, NULL, NULL, NULL, 'nunca', NULL, 3, '10-12', 8.0, 60, 'Fuerza de gemelo y Aquiles en déficit'),
 
 -- --- 3. CARRERA PISTA ---
